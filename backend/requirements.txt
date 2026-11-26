@@ -7,3 +7,4 @@ httpx
 numpy
 soundfile
 python-multipart
+scipy

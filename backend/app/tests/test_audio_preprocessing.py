@@ -59,7 +59,8 @@ def test_stereo_converted_to_mono():
     assert result["num_channels"] == 1
 
     # Averaging 0.5 and 0.3 should produce 0.4
-    assert np.mean(result["waveform"]) == 0.4
+    
+    assert np.isclose(np.mean(result["waveform"]), 0.4, atol=1e-6)
 
 def test_44100hz_resampled_to_16000hz():
 

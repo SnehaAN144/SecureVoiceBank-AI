@@ -1,5 +1,4 @@
-import asyncio
-from io import BytesIO
+import io
 
 import numpy as np
 import pytest
@@ -14,8 +13,7 @@ def create_wav_upload(
     sample_rate: int,
     filename: str = "test.wav"
 ) -> UploadFile:
-
-    audio_buffer = BytesIO()
+    audio_buffer = io.BytesIO()
 
     sf.write(
         audio_buffer,
@@ -32,8 +30,8 @@ def create_wav_upload(
     )
 
 
-def test_load_mono_audio():
-
+@pytest.mark.asyncio
+async def test_load_mono_audio():
     sample_rate = 16000
 
     waveform = np.zeros(
@@ -41,14 +39,9 @@ def test_load_mono_audio():
         dtype=np.float32
     )
 
-    file = create_wav_upload(
-        waveform,
-        sample_rate
-    )
+    file = create_wav_upload(waveform, sample_rate)
 
-    result = asyncio.run(
-        load_audio_file(file)
-    )
+    result = await load_audio_file(file)
 
     assert result["sample_rate"] == 16000
     assert result["num_channels"] == 1
@@ -56,8 +49,8 @@ def test_load_mono_audio():
     assert result["duration_seconds"] == 1.0
 
 
-def test_load_stereo_audio():
-
+@pytest.mark.asyncio
+async def test_load_stereo_audio():
     sample_rate = 44100
 
     waveform = np.zeros(
@@ -65,14 +58,9 @@ def test_load_stereo_audio():
         dtype=np.float32
     )
 
-    file = create_wav_upload(
-        waveform,
-        sample_rate
-    )
+    file = create_wav_upload(waveform, sample_rate)
 
-    result = asyncio.run(
-        load_audio_file(file)
-    )
+    result = await load_audio_file(file)
 
     assert result["sample_rate"] == 44100
     assert result["num_channels"] == 2
@@ -80,8 +68,8 @@ def test_load_stereo_audio():
     assert result["duration_seconds"] == 1.0
 
 
-def test_audio_statistics():
-
+@pytest.mark.asyncio
+async def test_audio_statistics():
     sample_rate = 16000
 
     waveform = np.full(
@@ -90,30 +78,22 @@ def test_audio_statistics():
         dtype=np.float32
     )
 
-    file = create_wav_upload(
-        waveform,
-        sample_rate
-    )
+    file = create_wav_upload(waveform, sample_rate)
 
-    result = asyncio.run(
-        load_audio_file(file)
-    )
+    result = await load_audio_file(file)
 
     assert result["peak_amplitude"] == pytest.approx(0.5, abs=0.01)
     assert result["rms_amplitude"] == pytest.approx(0.5, abs=0.01)
 
 
-def test_corrupted_audio_rejected():
-
+@pytest.mark.asyncio
+async def test_corrupted_audio_rejected():
     file = UploadFile(
         filename="corrupted.wav",
-        file=BytesIO(b"this is not a valid audio file")
+        file=io.BytesIO(b"this is not a valid audio file")
     )
 
     with pytest.raises(HTTPException) as exc:
-
-        asyncio.run(
-            load_audio_file(file)
-        )
+        await load_audio_file(file)
 
     assert exc.value.status_code == 400
